@@ -162,9 +162,10 @@ def resolve_workers(cfg: dict, team: dict) -> dict:
 
 
 def render(text: str, vars: dict, where: str = "") -> str:
-    for k, v in vars.items():
-        text = text.replace("{{" + k + "}}", str(v))
-    missing = re.findall(r"{{(\w+)}}", text)
+    # Check the template, not the result: substituted values (e.g. a rules digest that
+    # mentions "{{placeholders}}") must never be read as template variables.
+    missing = [m for m in re.findall(r"{{(\w+)}}", text) if m not in vars]
+    text = re.sub(r"{{(\w+)}}", lambda m: str(vars[m.group(1)]) if m.group(1) in vars else m.group(0), text)
     if missing:
         die(f"unset template vars {sorted(set(missing))}{' in ' + where if where else ''} — available: {', '.join(sorted(vars))}"
             + ("" if where else " (worker prompts: set extra ones under workers.<name>.vars in teams.json)"))

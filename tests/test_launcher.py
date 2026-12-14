@@ -344,3 +344,19 @@ class Launcher(Fixture):
         self.assertIsNone(launcher.parse_proposal('{"teams": [{"name": "x", "cwd": "../.."}]}', project))
         p = launcher.parse_proposal('```json\n{"teams": [{"name": "Web App!", "cwd": "web"}]}\n```', project)
         self.assertEqual(p['teams'][0]['name'], 'web-app')
+
+
+class Render(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.launcher = module('render_' + self._testMethodName, 'teams')
+
+    def test_substituted_values_are_not_read_as_template_variables(self):
+        # A `teams learn` digest can quote "{{placeholders}}" (e.g. i18n docs); inserting it
+        # through {{rules}} must not make render() die on an "unset" variable.
+        out = self.launcher.render("A {{rules}} B {{team}}", {"rules": "keep {{placeholders}} as text", "team": "admin"})
+        self.assertEqual(out, "A keep {{placeholders}} as text B admin")
+
+    def test_unknown_variable_in_the_template_still_fails(self):
+        with self.assertRaises(SystemExit):
+            self.launcher.render("A {{nope}}", {"team": "admin"})
